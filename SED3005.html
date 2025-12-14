@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>连续读数练习（5×5）</title>
+  <style>
+    :root{ font-size:18px; }
+    body{
+      margin:0; padding:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, "Noto Sans SC", sans-serif;
+      background:#0b1020; color:#eef2ff;
+    }
+    .wrap{ max-width:1000px; margin:0 auto; padding:18px; }
+    .card{
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    h1{ margin:0 0 10px; font-size:1.25rem; }
+    .row{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .grow{ flex:1; min-width:240px; }
+    label{ font-size:.92rem; opacity:.9; }
+    input, button, select{
+      font: inherit;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.08);
+      color:#eef2ff;
+      padding: 10px 12px;
+      outline:none;
+    }
+    input[type="number"]{ width:72px; text-align:center; font-size:1.05rem; }
+    input[type="range"]{ width:220px; }
+    button{ cursor:pointer; user-select:none; touch-action: manipulation; }
+    button:active{ transform: scale(.99); }
+    .primary{ background: rgba(99,102,241,.35); border-color: rgba(99,102,241,.8); }
+    .ok{ background: rgba(34,197,94,.22); border-color: rgba(34,197,94,.7); }
+    .danger{ background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.65); }
+    .muted{ opacity:.78; }
+
+    .hud{
+      display:grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap:10px;
+      margin-top:12px;
+    }
+    .stat{
+      padding:12px;
+      border-radius:14px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      min-height:62px;
+    }
+    .stat .k{ font-size:.82rem; opacity:.78; }
+    .stat .v{ font-size:1.18rem; font-weight:800; margin-top:4px; }
+    .mono{ font-variant-numeric: tabular-nums; font-feature-settings:"tnum" 1; }
+
+    .stage{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:12px;
+      align-items:start;
+    }
+    @media (max-width: 860px){
+      .stage{ grid-template-columns:1fr; }
+      .hud{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      input[type="range"]{ width:100%; }
+    }
+
+    .gridWrap{
+      border-radius:18px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      padding:14px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap:10px;
+    }
+    .cell{
+      display:grid;
+      place-items:center;
+      height:82px;
+      border-radius:16px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.12);
+      font-size: 2.4rem;
+      font-weight: 900;
+      letter-spacing: .02em;
+      transition: outline-color .08s ease, transform .08s ease, background .08s ease;
+    }
+    .cell.pace{
+      outline: 3px solid rgba(99,102,241,.85);
+      background: rgba(99,102,241,.18);
+      transform: translateY(-1px);
+    }
+
+    .note{
+      margin-top:10px;
+      padding:12px;
+      border-radius:16px;
+      background: radial-gradient(900px 280px at 50% 0%, rgba(99,102,241,.24), transparent),
+                  rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      line-height:1.45;
+    }
+    .bigMsg{
+      font-size:1.25rem;
+      font-weight:900;
+      margin: 6px 0 0;
+    }
+
+    .side{
+      display:grid;
+      gap:10px;
+    }
+    .panel{
+      padding:14px;
+      border-radius:18px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .steps{
+      display:grid;
+      gap:10px;
+    }
+    .stepBtn{
+      width:100%;
+      padding:14px 14px;
+      text-align:left;
+      font-size:1rem;
+      border-radius:16px;
+    }
+    .active{
+      outline: 2px solid rgba(99,102,241,.8);
+      background: rgba(99,102,241,.22);
+    }
+
+    table{
+      width:100%;
+      border-collapse: collapse;
+      margin-top:10px;
+      font-size:.92rem;
+    }
+    th, td{
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      padding: 8px 6px;
+      text-align:left;
+      vertical-align: top;
+    }
+    th{ opacity:.85; font-weight:800; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>连续读数练习（5×5 数字表）</h1>
+
+      <div class="row">
+        <div class="grow">
+          <label>教师自定义：5 个熟悉数字（建议 0–9）</label><br/>
+          <div class="row" style="margin-top:8px;">
+            <input id="d1" type="number" min="0" max="99" value="1" aria-label="数字1">
+            <input id="d2" type="number" min="0" max="99" value="2" aria-label="数字2">
+            <input id="d3" type="number" min="0" max="99" value="3" aria-label="数字3">
+            <input id="d4" type="number" min="0" max="99" value="4" aria-label="数字4">
+            <input id="d5" type="number" min="0" max="99" value="5" aria-label="数字5">
+            <button class="primary" id="confirmDigits">确定五个数字</button>
+          </div>
+          <div class="muted" style="margin-top:8px;">
+            当前题库：<span class="mono" id="digitSet">[1, 2, 3, 4, 5]</span>
+          </div>
+        </div>
+
+        <div class="grow">
+          <label>正式练习计时（秒）</label><br/>
+          <div class="row" style="margin-top:8px;">
+            <input id="duration" type="range" min="10" max="120" value="30">
+            <span class="mono" id="durationLabel">30</span>
+            <button class="primary" id="generate">开始生成 5×5 表格</button>
+          </div>
+          <div class="muted" style="margin-top:8px;">提示：生成会重新随机排列（仅由这 5 个数字组成）。</div>
+        </div>
+      </div>
+
+      <!-- ✅ NEW: pacing controls -->
+      <div class="row" style="margin-top:12px;">
+        <div class="grow">
+          <label>节奏控制（Controlled pace）</label><br/>
+          <div class="row" style="margin-top:8px;">
+            <label style="display:flex; gap:8px; align-items:center;">
+              <input id="beepOn" type="checkbox" checked />
+              Beep（节拍音）
+            </label>
+            <label style="display:flex; gap:8px; align-items:center;">
+              <input id="highlightOn" type="checkbox" checked />
+              高亮光标（逐格提示）
+            </label>
+
+            <span class="muted">BPM</span>
+            <input id="bpm" type="range" min="1" max="120" value="70">
+            <span class="mono" id="bpmLabel">70</span>
+            <button id="resetCursor">重置光标</button>
+          </div>
+          <div class="muted" style="margin-top:6px; line-height:1.4;">
+            建议：从 60–80 BPM 开始；目标不是更快，而是“不断、节奏稳定”。练习中按键：<b>P</b>=停顿一次，<b>B</b>=节奏断裂一次。
+          </div>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="stat"><div class="k">当前步骤</div><div class="v" id="mode">教师示范</div></div>
+        <div class="stat"><div class="k">剩余时间</div><div class="v mono" id="timeLeft">—</div></div>
+        <div class="stat"><div class="k">本次完成次数</div><div class="v mono" id="roundCount">0</div></div>
+        <div class="stat"><div class="k">停顿次数 (P)</div><div class="v mono" id="pauseCount">0</div></div>
+        <div class="stat"><div class="k">断裂次数 (B)</div><div class="v mono" id="breakCount">0</div></div>
+        <div class="stat"><div class="k">反馈</div><div class="v" id="feedback">Try to keep going</div></div>
+      </div>
+
+      <div class="stage">
+        <div class="gridWrap">
+          <div class="grid" id="grid" aria-label="5x5 数字表格"></div>
+
+          <div class="note" id="instructionBox">
+            <div class="muted">规则（对孩子说）：</div>
+            <div class="bigMsg">不要求快，只要不断。</div>
+            <div class="muted" style="margin-top:6px;">老师不纠正错误、不强调速度，只提醒：<b>“Try to keep going”</b></div>
+          </div>
+        </div>
+
+        <div class="side">
+          <div class="panel">
+            <div class="muted" style="font-weight:800; margin-bottom:8px;">步骤控制</div>
+            <div class="steps">
+              <button class="stepBtn active" id="btnDemo">① 教师示范（不计时）</button>
+              <button class="stepBtn" id="btnEcho">② Xiaohua 跟读（不计时）</button>
+              <button class="stepBtn" id="btnPractice">③ 正式练习（计时）</button>
+              <div class="row">
+                <button class="ok" id="startTimer" style="flex:1;">开始计时</button>
+                <button class="danger" id="stopTimer" style="flex:1;">停止</button>
+              </div>
+            </div>
+            <div class="muted" style="margin-top:10px; line-height:1.45;">
+              说明：①老师示范一次；②孩子跟读一次（不计时）；③正式练习才计时。<br/>
+              练习中：<b>P</b>=记录“停—想—再继续”；<b>B</b>=记录“节奏断裂”。（只用于教师记录，不对孩子展示）
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="muted" style="font-weight:800; margin-bottom:6px;">本轮自动总结（结束后生成）</div>
+            <div class="muted" id="summary" style="line-height:1.5;">
+              ——
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="muted" style="font-weight:800; margin-bottom:6px;">历史记录（自动保存）</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>时间</th>
+                  <th>BPM</th>
+                  <th>数字集</th>
+                  <th>回合</th>
+                  <th>P</th>
+                  <th>B</th>
+                  <th>判定</th>
+                </tr>
+              </thead>
+              <tbody id="history"></tbody>
+            </table>
+            <div class="row" style="margin-top:10px;">
+              <button id="clearRecords" class="danger" style="flex:1;">清空历史</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  // -------- State --------
+  let digits = [1,2,3,4,5];
+  let mode = "demo"; // demo | echo | practice
+  let running = false;
+  let timer = null;
+  let timeLeft = 0;
+  let roundCount = 0;
+  let records = [];
+
+  // ✅ NEW: pacing + event counters
+  let paceTimer = null;
+  let paceIndex = 0;
+  let pauseCount = 0;
+  let breakCount = 0;
+
+  // ✅ NEW: audio
+  let audioCtx = null;
+
+  // -------- Helpers --------
+  function nowStamp(){
+    const d = new Date();
+    const pad = (n)=> String(n).padStart(2,"0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function setMode(next){
+    mode = next;
+    $("mode").textContent =
+      mode === "demo" ? "教师示范" :
+      mode === "echo" ? "Xiaohua 跟读" :
+      "正式练习";
+
+    $("btnDemo").classList.toggle("active", mode==="demo");
+    $("btnEcho").classList.toggle("active", mode==="echo");
+    $("btnPractice").classList.toggle("active", mode==="practice");
+
+    if (mode !== "practice") {
+      stopTimer();
+    }
+
+    const box = $("instructionBox");
+    if (mode === "demo"){
+      box.querySelector(".bigMsg").textContent = "老师：稳定语速连续读出数字（示范一次）。";
+    } else if (mode === "echo"){
+      box.querySelector(".bigMsg").textContent = "Xiaohua：跟读一次（不计时）。";
+    } else {
+      box.querySelector(".bigMsg").textContent = "正式练习：不要求快，只要不断。";
+    }
+  }
+
+  function readDigitsFromInputs(){
+    const vals = ["d1","d2","d3","d4","d5"].map(id => Number($(id).value));
+    const cleaned = vals.map(v => Number.isFinite(v) ? v : 0);
+    digits = cleaned;
+    $("digitSet").textContent = `[${digits.join(", ")}]`;
+  }
+
+  function randomChoice(arr){
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function generateGrid(){
+    const grid = $("grid");
+    grid.innerHTML = "";
+    for (let i=0; i<25; i++){
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.textContent = String(randomChoice(digits));
+      cell.dataset.idx = String(i);
+      grid.appendChild(cell);
+    }
+    // reset cursor when regenerating
+    paceIndex = 0;
+    clearPaceHighlight();
+    applyPaceHighlight();
+  }
+
+  function updateHUD(){
+    $("timeLeft").textContent = running ? `${timeLeft}s` : "—";
+    $("roundCount").textContent = String(roundCount);
+    $("pauseCount").textContent = String(pauseCount);
+    $("breakCount").textContent = String(breakCount);
+    $("feedback").textContent = "Try to keep going";
+  }
+
+  // ✅ NEW: audio beep
+  function ensureAudio(){
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(()=>{});
+  }
+
+  function beep(){
+    if (!$("beepOn").checked) return;
+    ensureAudio();
+    if (!audioCtx) return;
+
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "sine";
+    o.frequency.value = 880; // A5
+    g.gain.value = 0.0001;
+
+    o.connect(g);
+    g.connect(audioCtx.destination);
+
+    const t = audioCtx.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.12, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+
+    o.start(t);
+    o.stop(t + 0.09);
+  }
+
+  // ✅ NEW: pacing highlight
+  function clearPaceHighlight(){
+    document.querySelectorAll(".cell.pace").forEach(el => el.classList.remove("pace"));
+  }
+
+  function applyPaceHighlight(){
+    if (!$("highlightOn").checked) return;
+    const el = document.querySelector(`.cell[data-idx="${paceIndex}"]`);
+    if (el) el.classList.add("pace");
+  }
+
+  function advanceCursor(){
+    clearPaceHighlight();
+    paceIndex = (paceIndex + 1) % 25;
+    applyPaceHighlight();
+  }
+
+  function resetCursor(){
+    clearPaceHighlight();
+    paceIndex = 0;
+    applyPaceHighlight();
+  }
+
+  // ✅ NEW: pacing loop (beep + highlight)
+  function startPacing(){
+    stopPacing();
+    const bpm = Number($("bpm").value);
+    const intervalMs = Math.round(60000 / bpm);
+
+    // do an immediate cue so student can sync quickly
+    beep();
+    if ($("highlightOn").checked) {
+      clearPaceHighlight();
+      applyPaceHighlight();
+    }
+
+    paceTimer = setInterval(() => {
+      if (!running || mode !== "practice") return;
+      beep();
+      if ($("highlightOn").checked) advanceCursor();
+    }, intervalMs);
+  }
+
+  function stopPacing(){
+    if (paceTimer) clearInterval(paceTimer);
+    paceTimer = null;
+    clearPaceHighlight();
+    applyPaceHighlight(); // keep first highlight if enabled
+  }
+
+  function stopTimer(finished=false){
+    if (timer) clearInterval(timer);
+    timer = null;
+
+    if (running){
+      running = false;
+      if (finished && mode==="practice"){
+        roundCount += 1;
+        // ✅ generate summary + auto-save record
+        const judgement = judgeRound(pauseCount, breakCount);
+        renderSummary(judgement);
+        autoSaveRecord(judgement);
+      }
+    }
+
+    stopPacing();
+    updateHUD();
+  }
+
+  function startTimer(){
+    if (mode !== "practice") return;
+    if (running) return;
+
+    // each practice start: new grid and reset counts
+    generateGrid();
+    pauseCount = 0;
+    breakCount = 0;
+
+    running = true;
+    timeLeft = Number($("duration").value);
+    updateHUD();
+
+    // ✅ start pacing loop
+    startPacing();
+
+    timer = setInterval(() => {
+      timeLeft -= 1;
+      if (timeLeft <= 0){
+        timeLeft = 0;
+        stopTimer(true);
+        return;
+      }
+      updateHUD();
+    }, 1000);
+  }
+
+  // ✅ NEW: judging + summary + autosave
+  function judgeRound(p, b){
+    // Simple, transparent thresholds (you can adjust):
+    // - If any rhythm break, treat as unstable
+    // - Else if pauses >= 3, unstable
+    // - Else stable
+    if (b >= 1) return "节奏不稳定（出现断裂）";
+    if (p >= 3) return "节奏不稳定（停顿偏多）";
+    return "节奏相对稳定";
+  }
+
+  function renderSummary(judgement){
+    const bpm = $("bpm").value;
+    $("summary").innerHTML = `
+      <div class="muted">本轮结果：</div>
+      <div style="margin-top:6px;"><b>判定：</b>${judgement}</div>
+      <div style="margin-top:6px;"><b>BPM：</b><span class="mono">${bpm}</span></div>
+      <div style="margin-top:6px;"><b>停顿 (P)：</b><span class="mono">${pauseCount}</span>　
+      <b>断裂 (B)：</b><span class="mono">${breakCount}</span></div>
+      <div class="muted" style="margin-top:8px;">提示：不要求快，只要不断；目标是减少沉默窗口与节奏崩塌。</div>
+    `;
+  }
+
+  function autoSaveRecord(judgement){
+    const rec = {
+      time: nowStamp(),
+      bpm: Number($("bpm").value),
+      digits: [...digits],
+      round: roundCount,
+      p: pauseCount,
+      b: breakCount,
+      judgement
+    };
+    records.unshift(rec);
+    renderHistory();
+  }
+
+  function renderHistory(){
+    const tbody = $("history");
+    tbody.innerHTML = "";
+    records.forEach((r, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="mono">${idx+1}</td>
+        <td class="mono">${r.time}</td>
+        <td class="mono">${r.bpm}</td>
+        <td class="mono">[${r.digits.join(", ")}]</td>
+        <td class="mono">${r.round}</td>
+        <td class="mono">${r.p}</td>
+        <td class="mono">${r.b}</td>
+        <td>${r.judgement}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // -------- Events --------
+  $("duration").addEventListener("input", () => {
+    $("durationLabel").textContent = $("duration").value;
+  });
+
+  $("bpm").addEventListener("input", () => {
+    $("bpmLabel").textContent = $("bpm").value;
+    // if currently running, restart pacing to adopt new bpm
+    if (running && mode==="practice") startPacing();
+  });
+
+  $("beepOn").addEventListener("change", () => {
+    // ensure audio context is ready if enabling
+    if ($("beepOn").checked) ensureAudio();
+  });
+
+  $("highlightOn").addEventListener("change", () => {
+    clearPaceHighlight();
+    applyPaceHighlight();
+  });
+
+  $("resetCursor").addEventListener("click", resetCursor);
+
+  $("confirmDigits").addEventListener("click", () => {
+    readDigitsFromInputs();
+    generateGrid();
+    updateHUD();
+  });
+
+  $("generate").addEventListener("click", () => {
+    generateGrid();
+    updateHUD();
+  });
+
+  $("btnDemo").addEventListener("click", () => setMode("demo"));
+  $("btnEcho").addEventListener("click", () => setMode("echo"));
+  $("btnPractice").addEventListener("click", () => setMode("practice"));
+
+  $("startTimer").addEventListener("click", () => {
+    // for browser audio policies: start/resume audio on user gesture
+    ensureAudio();
+    startTimer();
+  });
+  $("stopTimer").addEventListener("click", () => stopTimer(false));
+
+  $("clearRecords").addEventListener("click", () => {
+    records = [];
+    renderHistory();
+    $("summary").textContent = "——";
+    updateHUD();
+  });
+
+  // ✅ Updated keyboard shortcuts:
+  // g = generate
+  // Enter = start timer
+  // Esc = stop
+  // P = log pause
+  // B = log rhythm break
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+
+    const k = e.key.toLowerCase();
+    if (k === "g") $("generate").click();
+    if (e.key === "Enter") $("startTimer").click();
+    if (e.key === "Escape") $("stopTimer").click();
+
+    if (!running || mode !== "practice") return;
+
+    if (k === "p") {
+      pauseCount += 1;
+      updateHUD();
+    }
+    if (k === "b") {
+      breakCount += 1;
+      updateHUD();
+    }
+  });
+
+  // -------- Init --------
+  $("durationLabel").textContent = $("duration").value;
+  $("bpmLabel").textContent = $("bpm").value;
+
+  readDigitsFromInputs();
+  generateGrid();
+  setMode("demo");
+  updateHUD();
+})();
+</script>
+</body>
+</html>
